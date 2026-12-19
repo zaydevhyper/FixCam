@@ -2,6 +2,8 @@ name: Build FixCam APK
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,9 +18,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
+      - name: Build APK
+        run: gradle assembleDebug --no-daemon -PappVersionCode=${{ github.run_number }}
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk FixCam.apk
       - uses: actions/upload-artifact@v4
         with:
           name: FixCam-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: FixCam.apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: FixCam 1.0.${{ github.run_number }}
+          body: FixCam versi 1.0.${{ github.run_number }} (build ${{ github.run_number }})
+          files: FixCam.apk
+          make_latest: true
